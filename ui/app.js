@@ -222,6 +222,7 @@ function appendRow(parent, label, value) {
 /* ---------------------------------------------------------------- navigation */
 
 function setView(view) {
+  resetStackUI();
   state.view = view;
   state.currentStack = "";
   $("view-containers").classList.toggle("active", view === "containers");
@@ -251,7 +252,8 @@ function renderSidebar() {
   title.textContent = state.currentStack ? state.currentStack : containerLabel;
   const items = visibleContainers();
   count.textContent = String(items.length);
-  renderContainerList(list, items);
+  if (state.currentStack && !state.kubernetes) groupStackRows(list, items);
+  else renderContainerList(list, items);
 }
 
 function renderStackList(list) {
@@ -422,12 +424,15 @@ async function loadStacks() {
       ? state.currentStack + ": " + visibleContainers().length + " " + text.containers
       : state.stacks.length + " " + currentStackLabel();
     setStatus(summary + (result.warning ? " | " + result.warning : ""));
+    syncStackUI();
+    if (state.currentStack && !state.kubernetes) refreshStackServices();
   } catch (error) {
     setStatus(errorMessage(error), "error");
   }
 }
 
 function enterStack(name) {
+  resetStackUI();
   state.currentStack = name;
   state.namespace = state.kubernetes ? name : state.namespace;
   state.selectedId = "";
@@ -435,9 +440,12 @@ function enterStack(name) {
   renderSidebar();
   const visible = visibleContainers().length;
   setStatus(name + ": " + visible + " " + (state.kubernetes ? text.pods : text.containers));
+  syncStackUI();
+  if (!state.kubernetes) refreshStackServices();
 }
 
 function backToStacks() {
+  resetStackUI();
   state.currentStack = "";
   state.namespace = "";
   $("namespace").value = "";
@@ -492,7 +500,7 @@ async function selectContainer(containerId) {
   }
   renderOverview(container, null);
   renderConnect(container);
-  setTab(state.tab);
+  setTab(state.tab === "stack-editor" ? "overview" : state.tab);
   try {
     const detail = await invoke("portainer/inspect", { endpointId: state.endpointId, containerId: containerId });
     if (state.selectedId !== containerId) {
@@ -840,10 +848,11 @@ function setTab(tab) {
   document.querySelectorAll(".tab").forEach((node) => {
     node.classList.toggle("active", node.getAttribute("data-tab") === tab);
   });
-  ["overview", "logs", "inspect", "stats", "connect"].forEach((name) => {
+  ["overview", "logs", "inspect", "stats", "connect", "stack-editor"].forEach((name) => {
     $("panel-" + name).classList.toggle("hidden", name !== tab);
   });
   stopAutoRefresh();
+  if (tab === "stack-editor") openStackEditor();
   if (tab === "logs" && state.selectedId) {
     loadLogs();
     syncAutoRefresh();
@@ -854,6 +863,7 @@ function setTab(tab) {
 }
 
 function bindEvents() {
+  bindStackEditor();
   $("reload").addEventListener("click", () => {
     if (state.view === "stacks") {
       loadStacks();
@@ -862,6 +872,7 @@ function bindEvents() {
     loadContainers();
   });
   $("endpoint").addEventListener("change", (event) => {
+    resetStackUI();
     state.endpointId = Number(event.target.value);
     const endpoint = state.endpoints.find((item) => item.id === state.endpointId);
     state.kubernetes = Boolean(endpoint && endpoint.type === 5);

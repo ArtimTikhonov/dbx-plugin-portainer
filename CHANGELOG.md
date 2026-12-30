@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.4.0
+
+- Expand Docker Swarm stacks by service and show running and historical tasks, slot, node and update time; fall back to grouped containers when history is unavailable.
+- Add managed stack YAML editor with local syntax validation, change preview, original/draft export and explicit redeploy confirmation.
+- Require verified HTTPS and connection opt-in for stack updates; preserve server environment, reject stale revisions and Git-managed stacks, disable pruning and automatic retries. MCP remains read-only.
+
 ## 0.3.4
 
 - Validate connections with an authenticated, paginated endpoint query instead of probing both version routes.

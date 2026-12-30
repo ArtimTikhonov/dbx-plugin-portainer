@@ -28,7 +28,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.3.4"
+	pluginVersion   = "0.4.0"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -56,6 +56,9 @@ type session struct {
 	authMu        sync.Mutex
 	nodeMu        sync.RWMutex
 	containerNodes map[int]map[string]string
+	allowStackUpdate bool
+	tlsVerified bool
+	stackWriteMu sync.Mutex
 }
 
 // plugin is the sidecar request handler.
@@ -108,6 +111,12 @@ func (p *plugin) Handle(_ dbxpluginsdk.RequestContext, method string, params jso
 		return p.handleStacks(values)
 	case "portainer/namespaces":
 		return p.handleNamespaces(values)
+	case "portainer/stackServices":
+		return p.handleStackServices(values)
+	case "portainer/stackFile":
+		return p.handleStackFile(values)
+	case "portainer/stackUpdate":
+		return p.handleStackUpdate(values)
 	case "portainer/stackContainers":
 		return p.handleStackContainers(values)
 	case "portainer/stats":
@@ -368,6 +377,7 @@ func containerItems(containers []dockerContainer) []map[string]any {
 			"stack":   container.stackName(),
 			"service": container.serviceName(),
 			"node": container.NodeName,
+			"taskId": container.Labels["com.docker.swarm.task.id"],
 			"ports":   container.portList(),
 		}
 		if rule, matched := matchEngine(container.Image, container.Names); matched {
@@ -951,6 +961,16 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 		}
 	}
 
+	allowStackUpdate := false
+	if structured {
+		connection, _ := values["connection"].(map[string]any)
+		config, _ := connection["external_config"].(map[string]any)
+		enabled, present, err := lifecycleOptionalBool(config, "allow_stack_update")
+		if err != nil {
+			return nil, err
+		}
+		allowStackUpdate = present && enabled
+	}
 	transport := &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 		// Portainer is often deployed with a self-signed certificate on a
@@ -959,6 +979,7 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 	}
 	return &session{
 		baseURL: protocol + "://" + net.JoinHostPort(host, strconv.Itoa(port)),
+		allowStackUpdate: allowStackUpdate, tlsVerified: verifyTLS,
 		token:   token,
 		client: &http.Client{
 			Timeout: requestTimeout, Transport: transport,

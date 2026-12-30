@@ -40,7 +40,7 @@ DBX 是一个 20 MB 的跨平台数据库客户端，内置 90+ 种数据库驱�
 
 ## 只读设计
 
-资源操作只使用 `GET` 请求；用户名/密码登录仅使用 `POST /api/auth`。**不包含任何写操作**：没有容器启停、删除、重建，也没有 `exec` 与 `attach`。
+资源查询与 MCP 只使用 `GET` 请求；用户名/密码登录仅使用 `POST /api/auth`。默认只读，唯一可选写操作为 issue #1 批准的工作台堆栈 YAML 更新（需 HTTPS 验证、显式启用与确认）。没有容器启停、删除、重建，也没有 `exec` 与 `attach`。
 
 这个约束是有意为之：插件通常被指向生产环境，只读能把风险降到最低。如需写操作，请先开 issue 讨论。
 
@@ -266,11 +266,17 @@ This project is a modified version of [summery-yk/dbx-plugin-portainer](https://
 
 ### Stack inventory (0.3.2)
 
-The Stacks view combines authorized Portainer-managed stacks with Compose labels and Docker Swarm services, including legacy SwarmId association. Managed stacks without containers remain visible. When the stack API is unavailable, the view uses container and service labels and displays a warning. All queries are read-only.
+The Stacks view combines authorized Portainer-managed stacks with Compose labels and Docker Swarm services, including legacy SwarmId association. Managed stacks without containers remain visible. When the stack API is unavailable, the view uses container and service labels and displays a warning. Resource queries and MCP are read-only.
 
 ### Container routing (0.3.3)
 
 Container inspect, logs and stats use the Portainer Agent target header with the server-provided NodeName. On HTTP 404 the authenticated inventory is refreshed once; access errors are not retried across nodes.
+
+### Swarm service groups and stack YAML editor (0.4.0)
+
+Select a stack and expand services to see running and historical tasks with slot, node and last update. Container detail tabs work for containers still available. If task history is unavailable, known containers are grouped by service.
+
+Managed Docker stacks expose a Stack Editor tab. Verified HTTPS is required; updating additionally requires the connection's explicit Allow stack update / redeploy opt-in. Export the original YAML, edit, check syntax and diff, acknowledge backup and type the stack name. The update preserves server-side environment variables and sends one PUT with prune disabled. Portainer validates and deploys the Compose configuration; services may restart. Git-managed stacks are not editable. The revision check is best-effort (the legacy API lacks atomic compare-and-swap). Do not retry an uncertain update until checking the server and reloading. Treat exported YAML as sensitive. MCP stays read-only.
 
 ### Connection handshake (0.3.4)
 

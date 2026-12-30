@@ -47,6 +47,7 @@
           <button class="tab" data-tab="logs" type="button" data-i18n="tabLogs">Logs</button>
           <button class="tab" data-tab="inspect" type="button" data-i18n="tabInspect">Inspect</button>
           <button class="tab" data-tab="stats" type="button" data-i18n="tabStats">Stats</button>
+          <button id="stack-editor-tab" class="tab hidden" data-tab="stack-editor" type="button">Stack Editor</button>
           <button class="tab" data-tab="connect" type="button" data-i18n="tabConnect">Connection</button>
         </div>
 
@@ -107,12 +108,43 @@
           <p class="hint" data-i18n="statsHint">Select a container to sample its resource usage.</p>
         </div>
 
+        <div id="panel-stack-editor" class="panel hidden">
+          <div class="stack-toolbar">
+            <strong id="stack-editor-title">Stack YAML</strong>
+            <button id="stack-reload" type="button">Reload / discard draft</button>
+          </div>
+          <p id="stack-message" class="hint" role="status"></p>
+          <div id="stack-editor-controls" class="hidden">
+            <div class="stack-toolbar">
+              <button id="stack-validate" type="button">Validate YAML</button>
+              <button id="stack-backup" type="button">Download original</button>
+              <button id="stack-copy-original" type="button">Copy original</button>
+              <button id="stack-save-draft" type="button">Save draft</button>
+            </div>
+            <div class="yaml-editor">
+              <pre id="stack-highlight" aria-hidden="true"></pre>
+              <textarea id="stack-yaml" aria-label="Stack YAML" wrap="off" spellcheck="false"></textarea>
+            </div>
+            <details class="stack-diff-box" open>
+              <summary>Changes</summary>
+              <pre id="stack-diff"></pre>
+            </details>
+            <div class="stack-confirm">
+              <label class="checkbox"><input id="stack-backup-confirm" type="checkbox" /> I saved a backup of the original YAML securely.</label>
+              <label class="field">Type stack name to confirm <input id="stack-confirm-name" autocomplete="off" /></label>
+              <button id="stack-apply" class="danger-action" type="button" disabled>Update stack / redeploy</button>
+            </div>
+          </div>
+        </div>
+
         <div id="panel-connect" class="panel hidden">
           <p class="hint" data-i18n="pickContainer">Select a container on the left.</p>
         </div>
       </section>
     </main>
 
+    <script src="vendor/js-yaml.min.js"></script>
+    <script src="stack_ui.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

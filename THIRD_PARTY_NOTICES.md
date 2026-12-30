@@ -15,3 +15,6 @@
 ## 图标
 
 `assets/plugin.svg` 与 `assets/connection.svg` 为本项目自行绘制，无第三方素材。
+## js-yaml
+
+The workbench bundles js-yaml 4.1.1 (MIT), from https://github.com/nodeca/js-yaml/tree/4.1.1. Its unmodified distribution and license are in ui/vendor/. It runs locally only for syntax validation.

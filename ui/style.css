@@ -476,3 +476,30 @@ main {
   color: inherit;
   border-radius: 2px;
 }
+/* Expandable stack service groups and workbench YAML editor */
+.service-group { list-style: none; border: 1px solid var(--line-border); border-radius: 9px; margin-bottom: 7px; overflow: hidden; }
+.service-group summary { cursor: pointer; padding: 11px; overflow-wrap: anywhere; background: color-mix(in srgb, currentColor 5%, transparent); }
+.service-count { display: block; margin: 4px 0 0 15px; opacity: .65; font-size: 11px; }
+.service-tasks { list-style: none; margin: 0; padding: 6px 8px 3px 16px; border-top: 1px solid var(--line-border); }
+.task-row { margin-bottom: 5px; }
+.task-unavailable { cursor: default; opacity: .75; }
+.task-row .card-title { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.stack-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.stack-toolbar strong { margin-right: auto; }
+.yaml-editor { position: relative; height: clamp(190px, 40vh, 620px); min-width: 0; border: 1px solid var(--line-border); border-radius: 7px; overflow: hidden; background: color-mix(in srgb, currentColor 3%, transparent); }
+.yaml-editor textarea, .yaml-editor pre { position: absolute; inset: 0; margin: 0; padding: 12px; width: 100%; height: 100%; border: 0; font: 13px/1.55 ui-monospace, Consolas, monospace; white-space: pre; tab-size: 2; overflow: auto; box-sizing: border-box; }
+.yaml-editor pre { pointer-events: none; scrollbar-width: none; }
+.yaml-editor textarea { resize: none; background: transparent; color: transparent; caret-color: var(--color-foreground, CanvasText); -webkit-text-fill-color: transparent; outline: 0; }
+.yaml-editor textarea::selection { background: color-mix(in srgb, var(--color-primary,#2563eb) 30%, transparent); }
+.yaml-editor:focus-within { outline: 2px solid var(--color-primary,#2563eb); }
+.yaml-key { color: #3183c8; font-weight: 400; }
+.yaml-comment { color: #87948c; }
+.stack-diff-box { margin-top: 12px; }
+.stack-diff-box summary { cursor: pointer; font-weight: 600; }
+#stack-diff { max-height: 250px; overflow: auto; white-space: pre; padding: 8px; border: 1px solid var(--line-border); margin: 8px 0; font: 12px/1.5 ui-monospace, Consolas, monospace; }
+.diff-add { background: color-mix(in srgb,#16a34a 17%,transparent); }
+.diff-remove { background: color-mix(in srgb,#dc2626 17%,transparent); }
+.stack-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; padding: 10px; border: 1px solid var(--line-border); border-radius: 7px; }
+.stack-confirm .checkbox { flex-basis: 100%; }
+#stack-confirm-name { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line-border); padding: 6px; border-radius: 5px; }
+.danger-action { border-color: #dc2626; color: #dc2626; font-weight: 600; }

@@ -35,12 +35,13 @@ def main():
     env = dict(os.environ, GOPROXY="off", GOSUMDB="off", GOTOOLCHAIN="local", GOWORK="off")
     gofmt = shutil.which("gofmt")
     if gofmt:
-        run([gofmt, "-w", backend / "main.go", backend / "login.go", backend / "login_test.go", backend / "readonly_resources.go", backend / "stacks.go", backend / "stacks_test.go", backend / "container_routing.go", backend / "container_routing_test.go", backend / "logs.go", backend / "connection_check.go", backend / "connection_check_test.go"])
+        run([gofmt, "-w", backend / "main.go", backend / "login.go", backend / "login_test.go", backend / "readonly_resources.go", backend / "stacks.go", backend / "stacks_test.go", backend / "container_routing.go", backend / "container_routing_test.go", backend / "logs.go", backend / "connection_check.go", backend / "connection_check_test.go", backend / "stack_editor.go", backend / "stack_editor_test.go", backend / "stack_services.go", backend / "stack_services_test.go"])
     run([go, "test", "./..."], cwd=backend, env=env)
     run([go, "vet", "./..."], cwd=backend, env=env)
     node = shutil.which("node")
     if node:
         run([node, "--check", root / "ui/app.js"])
+        run([node, "--check", root / "ui/stack_ui.js"])
         run([node, root / "tools/verify-manifest.mjs"])
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / "dbx-plugin-portainer.exe"
