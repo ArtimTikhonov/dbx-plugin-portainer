@@ -505,3 +505,12 @@ main {
 .danger-action { border-color: #dc2626; color: #dc2626; font-weight: 600; }
 
 .stack-tls-warning { color: #f59e0b; border: 1px solid #b45309; padding: 10px; border-radius: 6px; line-height: 1.5; }
+
+.container-actions { margin-bottom: 14px; padding: 13px; border: 1px solid var(--border, #424242); border-radius: 9px; }
+.container-action-bar { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
+.container-action-bar button { padding: 6px 11px; }
+.container-action-bar button:disabled { opacity: .45; cursor: not-allowed; }
+.container-action-positive:not(:disabled) { color: #34d399; border-color: #16865d; }
+.container-action-confirm { border-top: 1px solid var(--border, #424242); margin-top: 9px; padding-top: 9px; }
+.container-action-confirm input { width: 100%; margin-top: 5px; }
+.container-action-message { margin: 0; }

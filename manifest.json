@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.summery-yk.portainer",
   "name": "Portainer",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "publisher": "summery-yk",
   "description": "Browse Portainer environments, grouped Docker Swarm tasks, logs, and explicitly enabled managed stack updates. MCP tools remain read-only.",
   "icon": "assets/plugin.svg",
@@ -151,6 +151,22 @@
           "binding": "config",
           "default": false,
           "description": "Risky: only for isolated test servers when Verify TLS certificate is off. Server identity is not verified; credentials and YAML may be intercepted or modified."
+        },
+        {
+          "key": "allow_container_actions",
+          "label": "Allow container actions",
+          "type": "boolean",
+          "binding": "config",
+          "default": false,
+          "description": "Enable confirmed Docker container lifecycle actions. Actions may interrupt services. Remove is non-force and does not remove volumes."
+        },
+        {
+          "key": "allow_unverified_container_tls",
+          "label": "Allow unverified TLS for container actions",
+          "type": "boolean",
+          "binding": "config",
+          "default": false,
+          "description": "Only for isolated test servers if TLS verification is disabled. Server identity is not verified. Requests may be intercepted or modified."
         },
         {
           "key": "allow_stack_update",

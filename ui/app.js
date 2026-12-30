@@ -518,9 +518,10 @@ async function selectContainer(containerId) {
 function renderOverview(container, detail) {
   const panel = $("panel-overview");
   panel.textContent = "";
+  renderContainerActions(panel, container, detail);
   appendRow(panel, "Name", container.name);
   appendRow(panel, "Image", container.image);
-  appendRow(panel, "State", container.status || container.state);
+  appendRow(panel, "State", detail?.state || container.status || container.state);
   appendRow(panel, "Node", container.node);
   appendRow(panel, text.restartPolicy, detail && detail.restartPolicy);
   appendRow(panel, text.started, detail && detail.startedAt);

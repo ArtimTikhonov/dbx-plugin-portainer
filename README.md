@@ -40,7 +40,7 @@ DBX 是一个 20 MB 的跨平台数据库客户端，内置 90+ 种数据库驱�
 
 ## 只读设计
 
-资源查询与 MCP 只使用 `GET` 请求；用户名/密码登录仅使用 `POST /api/auth`。默认只读，唯一可选写操作为 issue #1 批准的工作台堆栈 YAML 更新（需 HTTPS 验证、显式启用与确认）。没有容器启停、删除、重建，也没有 `exec` 与 `attach`。
+资源查询与 MCP 只使用 `GET` 请求；用户名/密码登录仅使用 `POST /api/auth`。默认只读，可选写操作为 issue #1 批准的工作台堆栈 YAML 更新和 issue #2 批准的单容器生命周期操作（需 HTTPS、显式启用与确认）。没有 `exec` 与 `attach`。
 
 这个约束是有意为之：插件通常被指向生产环境，只读能把风险降到最低。如需写操作，请先开 issue 讨论。
 
@@ -271,6 +271,10 @@ The Stacks view combines authorized Portainer-managed stacks with Compose labels
 ### Container routing (0.3.3)
 
 Container inspect, logs and stats use the Portainer Agent target header with the server-provided NodeName. On HTTP 404 the authenticated inventory is refreshed once; access errors are not retried across nodes.
+
+### Docker container lifecycle actions (0.5.0)
+
+Opt in via Allow container actions in the connection settings and reconnect. Select a Docker container → Overview; available actions follow the current inspect state. Every action requires confirmation; Kill and Remove require typing the container name. Remove is allowed only for stopped containers, without force or volume deletion. Swarm may recreate tasks. HTTPS is required, and a separate unverified TLS opt-in is for isolated testing only. No automatic write retries, no MCP or Kubernetes writes.
 
 ### Swarm service groups and stack YAML editor (0.4.0)
 

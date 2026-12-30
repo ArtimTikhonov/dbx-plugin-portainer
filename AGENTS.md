@@ -12,7 +12,7 @@
 
 ## 必须遵守
 
-1. 默认只读：资源查询仅 GET，认证仅 POST /api/auth。Issue #1 批准的唯一资源写操作为显式启用、经确认的 PUT /api/stacks/{id}?endpointId=...。MCP 始终只读。其他写操作必须先在 issue 中讨论。
+1. 默认只读：资源查询仅 GET，认证仅 POST /api/auth。Issue #1 批准的资源写操作为显式启用、经确认的 PUT /api/stacks/{id}?endpointId=...。Issue #2 批准仅限显式启用并确认的 Docker 单容器生命周期操作（POST start/stop/restart/kill/pause/unpause 和 DELETE 非强制删除、不删除卷）。MCP 始终只读。其他写操作必须先在 issue 中讨论。
 2. 凭证处理：API 令牌只能通过 `binding: "secret"` 声明，不得进入 `config`、日志、事件或错误消息。
 3. 不新增第三方依赖：`backend/go.mod` 除官方 SDK 外不应出现其它 require。
 4. 提交前必须通过：

@@ -28,7 +28,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.4.1"
+	pluginVersion   = "0.5.0"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -60,6 +60,9 @@ type session struct {
 	allowUnverifiedStackTLS bool
 	tlsVerified bool
 	stackWriteMu sync.Mutex
+	containerWriteMu sync.Mutex
+	allowContainerActions bool
+	allowUnverifiedContainerTLS bool
 }
 
 // plugin is the sidecar request handler.
@@ -104,6 +107,8 @@ func (p *plugin) Handle(_ dbxpluginsdk.RequestContext, method string, params jso
 		return p.handleEndpoints(values)
 	case "portainer/containers":
 		return p.handleContainers(values)
+	case "portainer/containerAction":
+		return p.handleContainerAction(values)
 	case "portainer/inspect":
 		return p.handleInspect(values)
 	case "portainer/logs":
@@ -267,6 +272,8 @@ func (p *plugin) handleInspect(values map[string]any) (any, *dbxpluginsdk.Plugin
 		"ports":    inspectPorts(detail),
 		"mounts":   inspectMounts(detail),
 		"networks": inspectNetworks(detail),
+		"canContainerActions": target.containerActionPermission() == nil,
+		"tlsVerified": target.tlsVerified,
 	}
 	if config, ok := detail["Config"].(map[string]any); ok {
 		result["image"] = toStr(config["Image"])
@@ -964,6 +971,8 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 
 	allowStackUpdate := false
 	allowUnverifiedStackTLS := false
+	allowContainerActions := false
+	allowUnverifiedContainerTLS := false
 	if structured {
 		connection, _ := values["connection"].(map[string]any)
 		config, _ := connection["external_config"].(map[string]any)
@@ -977,6 +986,12 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 			return nil, err
 		}
 		allowUnverifiedStackTLS = present && allowUnverified
+		containerActions, present, err := lifecycleOptionalBool(config, "allow_container_actions")
+		if err != nil { return nil, err }
+		allowContainerActions = present && containerActions
+		containerTLS, present, err := lifecycleOptionalBool(config, "allow_unverified_container_tls")
+		if err != nil { return nil, err }
+		allowUnverifiedContainerTLS = present && containerTLS
 	}
 	transport := &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
@@ -988,6 +1003,8 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 		baseURL: protocol + "://" + net.JoinHostPort(host, strconv.Itoa(port)),
 		allowStackUpdate: allowStackUpdate, tlsVerified: verifyTLS,
 		allowUnverifiedStackTLS: allowUnverifiedStackTLS,
+		allowContainerActions: allowContainerActions,
+		allowUnverifiedContainerTLS: allowUnverifiedContainerTLS,
 		token:   token,
 		client: &http.Client{
 			Timeout: requestTimeout, Transport: transport,

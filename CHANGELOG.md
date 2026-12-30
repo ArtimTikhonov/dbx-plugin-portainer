@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.5.0
+
+- Add individually confirmed Docker container actions: Start, Stop, Restart, Kill, Pause, Resume and non-force Remove without volume deletion. Buttons follow current inspect state.
+- Revalidate the exact container, environment, start time, state and server-supplied Agent node before one write. No automatic retry. Swarm tasks may be replaced by the scheduler.
+- Keep actions disabled by default; opt in per connection. HTTPS required, separate unverified TLS test-only opt-in. MCP and Kubernetes remain read-only.
+
 ## 0.4.1
 
 - Allow Stack Editor to work with an unverified HTTPS certificate only after explicit, per-connection opt-in (disabled by default). Plain HTTP is still rejected.
