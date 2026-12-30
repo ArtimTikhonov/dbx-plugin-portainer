@@ -28,7 +28,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.5.0"
+	pluginVersion   = "0.5.1"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10

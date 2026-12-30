@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.summery-yk.portainer",
   "name": "Portainer",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "summery-yk",
   "description": "Browse Portainer environments, grouped Docker Swarm tasks, logs, and explicitly enabled managed stack updates. MCP tools remain read-only.",
   "icon": "assets/plugin.svg",

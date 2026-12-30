@@ -24,6 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test grouped sidebar in Chromium
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install chromium --only-shell
+          node tools/verify-stack-layout.cjs
       - name: Test and build Windows package
         run: python build_windows.py
       - uses: actions/upload-artifact@v4
@@ -63,4 +68,4 @@ jobs:
           gh release create "$tag" dist/*.dbxp \
             --target "$GITHUB_SHA" \
             --title "Portainer DBX $version" \
-            --notes "Windows x64 DBX plugin. Username/password JWT authentication, legacy Portainer API support, and API token authentication. Managed stack inventory, Compose and Docker Swarm grouping. Agent node routing for inspect, logs and stats. Bounded connection handshake and safe diagnostics. Expandable Swarm service groups and task history; opt-in managed stack YAML editor and redeploy. Explicit opt-in for unverified TLS in Stack Editor (isolated test servers only; HTTPS still required). Confirmed Docker container lifecycle actions (opt-in, no force removal or volume deletion). Unsigned package; live server connection has not been verified."
+            --notes "Windows x64 DBX plugin. Username/password JWT authentication, legacy Portainer API support, and API token authentication. Managed stack inventory, Compose and Docker Swarm grouping. Agent node routing for inspect, logs and stats. Bounded connection handshake and safe diagnostics. Expandable Swarm service groups and task history; opt-in managed stack YAML editor and redeploy. Explicit opt-in for unverified TLS in Stack Editor (isolated test servers only; HTTPS still required). Confirmed Docker container lifecycle actions (opt-in, no force removal or volume deletion). Fixed grouped task clipping and sidebar scrolling. Unsigned package; live server connection has not been verified."

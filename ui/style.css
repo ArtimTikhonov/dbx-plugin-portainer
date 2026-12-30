@@ -15,7 +15,7 @@ body {
   margin: 0;
   height: 100vh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
   font-size: 13px;
   background: var(--color-background, Canvas);
@@ -126,13 +126,13 @@ button:disabled {
 
 main {
   display: grid;
-  grid-template-columns: minmax(280px, 34%) 1fr;
+  grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
   min-height: 0;
 }
 
 .sidebar {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   border-right: 1px solid var(--line-border);
 }
@@ -166,8 +166,20 @@ main {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   min-height: 0;
+  min-width: 0;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
+}
+
+/* A scrolling flex column must not compress its cards to fit the viewport.
+   Otherwise the expanded details content is clipped by service-group's border. */
+.items > li {
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .card {
@@ -268,7 +280,7 @@ main {
 
 .detail {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -354,7 +366,7 @@ main {
 
 #panel-logs {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
 
@@ -477,7 +489,7 @@ main {
   border-radius: 2px;
 }
 /* Expandable stack service groups and workbench YAML editor */
-.service-group { list-style: none; border: 1px solid var(--line-border); border-radius: 9px; margin-bottom: 7px; overflow: hidden; }
+.service-group { list-style: none; border: 1px solid var(--line-border); border-radius: 9px; margin-bottom: 0; overflow: hidden; }
 .service-group summary { cursor: pointer; padding: 11px; overflow-wrap: anywhere; background: color-mix(in srgb, currentColor 5%, transparent); }
 .service-count { display: block; margin: 4px 0 0 15px; opacity: .65; font-size: 11px; }
 .service-tasks { list-style: none; margin: 0; padding: 6px 8px 3px 16px; border-top: 1px solid var(--line-border); }

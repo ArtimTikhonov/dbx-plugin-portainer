@@ -1,5 +1,10 @@
 # 更新日志
 
+## 0.5.1
+
+- Fix expanded Swarm service cards being compressed and their task history clipped instead of scrolling.
+- Keep sidebar scroll position when selecting a task or refreshing the current stack; reset on navigation/filter changes.
+
 ## 0.5.0
 
 - Add individually confirmed Docker container actions: Start, Stop, Restart, Kill, Pause, Resume and non-force Remove without volume deletion. Buttons follow current inspect state.

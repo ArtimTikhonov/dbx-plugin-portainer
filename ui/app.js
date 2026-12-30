@@ -237,6 +237,9 @@ function setView(view) {
 
 function renderSidebar() {
   const list = $("items");
+  const scope = JSON.stringify([state.connectionId, state.endpointId, state.view, state.currentStack, state.namespace, state.filter, state.onlyDb]);
+  const scrollTop = list.dataset.scrollScope === scope ? list.scrollTop : 0;
+  list.dataset.scrollScope = scope;
   list.textContent = "";
   const title = $("sidebar-title");
   const count = $("sidebar-count");
@@ -245,6 +248,7 @@ function renderSidebar() {
     title.textContent = currentStackLabel();
     count.textContent = String(state.stacks.length);
     renderStackList(list);
+    list.scrollTop = scrollTop;
     return;
   }
 
@@ -254,6 +258,7 @@ function renderSidebar() {
   count.textContent = String(items.length);
   if (state.currentStack && !state.kubernetes) groupStackRows(list, items);
   else renderContainerList(list, items);
+  list.scrollTop = scrollTop;
 }
 
 function renderStackList(list) {

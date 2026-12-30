@@ -42,9 +42,9 @@ async function refreshStackServices() {
   const stack = state.currentStack;
   const info = state.stacks.find((item) => item.name === stack);
   const request = ++stackView.request;
-  stackView.services = [];
   stackView.warning = "";
   if (!stack || stack === "(no stack)" || state.kubernetes || (info && info.typeLabel === "compose")) {
+    stackView.services = [];
     renderSidebar();
     return;
   }
@@ -54,6 +54,7 @@ async function refreshStackServices() {
     stackView.services = result.items || [];
   } catch (_) {
     if (request !== stackView.request || endpointId !== state.endpointId || stack !== state.currentStack) return;
+    stackView.services = [];
     if (info && info.typeLabel === "swarm") stackView.warning = "Task history unavailable; showing known containers.";
   }
   renderSidebar();
@@ -94,6 +95,7 @@ function groupStackRows(list, items) {
     const details = document.createElement("details");
     details.open = stackView.expanded.has(service) || Boolean(state.filter);
     details.addEventListener("toggle", () => {
+      if (!details.isConnected || state.filter) return;
       if (details.open) stackView.expanded.add(service);
       else stackView.expanded.delete(service);
     });
