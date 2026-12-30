@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.summery-yk.portainer",
   "name": "Portainer",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "summery-yk",
   "description": "Browse Docker and Kubernetes Portainer environments, database containers and logs from DBX, with configurable read-only MCP tools.",
   "icon": "assets/plugin.svg",

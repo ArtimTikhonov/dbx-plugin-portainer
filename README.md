@@ -263,3 +263,7 @@ case "mcp/call":
 Open **Actions → Build Windows plugin**, select a successful run and download the `portainer-windows-x64` artifact. The ZIP contains the unsigned `.dbxp` package. The build runs on pushes to main and can also be triggered manually.
 
 This project is a modified version of [summery-yk/dbx-plugin-portainer](https://github.com/summery-yk/dbx-plugin-portainer), with the original license and notices retained.
+
+### Stack inventory (0.3.2)
+
+The Stacks view combines authorized Portainer-managed stacks with Compose labels and Docker Swarm services, including legacy SwarmId association. Managed stacks without containers remain visible. When the stack API is unavailable, the view uses container and service labels and displays a warning. All queries are read-only.

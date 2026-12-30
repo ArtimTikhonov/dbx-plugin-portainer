@@ -230,7 +230,7 @@ function setView(view) {
   if (view === "stacks") {
     loadStacks();
   } else {
-    renderSidebar();
+    loadContainers();
   }
 }
 
@@ -289,7 +289,8 @@ function renderStackList(list) {
     meta.className = "card-meta";
     meta.textContent = state.kubernetes
       ? stack.containers + " " + text.pods
-      : stack.services ? stack.services + " services" : stack.containers + " containers";
+      : [stack.typeLabel, stack.managed ? "Portainer" : "", stack.statusLabel !== "unknown" ? stack.statusLabel : "",
+          stack.services ? stack.services + " services" : "", stack.containers + " containers"].filter(Boolean).join(" | ");
     card.appendChild(meta);
 
     list.appendChild(card);
@@ -346,13 +347,13 @@ function visibleContainers() {
   const needle = state.filter.trim().toLowerCase();
   return state.containers.filter((item) => {
     const stack = item.stack || "";
-    if (state.currentStack && stack !== state.currentStack) {
+    if (state.currentStack && (stack || "(no stack)") !== state.currentStack) {
       return false;
     }
     if (state.kubernetes && state.namespace && stack !== state.namespace) {
       return false;
     }
-    if (state.onlyDb && !state.databases.has(item.id)) {
+    if (state.onlyDb && !item.dbxType && !state.databases.has(item.id)) {
       return false;
     }
     if (!needle) {
@@ -392,13 +393,35 @@ async function loadContainers() {
 
 async function loadStacks() {
   setStatus(text.loading);
+  const endpointId = state.endpointId;
   try {
     const method = state.kubernetes ? "portainer/namespaces" : "portainer/stacks";
-    const result = await invoke(method, { endpointId: state.endpointId });
+    const result = await invoke(method, { endpointId });
+    if (endpointId !== state.endpointId || state.view !== "stacks") return;
     state.stacks = result.items || [];
+    if (Array.isArray(result.containerItems)) {
+      state.containers = result.containerItems;
+      state.databases = new Map();
+      if (state.containers.some((item) => item.dbxType)) {
+        try {
+          const discovered = await invoke("portainer/databases", { endpointId });
+          if (endpointId !== state.endpointId || state.view !== "stacks") return;
+          (discovered.items || []).forEach((item) => state.databases.set(item.containerId, item));
+        } catch (error) {
+          // Database discovery is best effort.
+        }
+      }
+    }
+    if (state.currentStack && !state.stacks.some((item) => item.name === state.currentStack)) {
+      state.currentStack = "";
+      $("back-to-stacks").classList.add("hidden");
+    }
     syncNamespaceOptions();
     renderSidebar();
-    setStatus(state.stacks.length + " " + currentStackLabel());
+    const summary = state.currentStack
+      ? state.currentStack + ": " + visibleContainers().length + " " + text.containers
+      : state.stacks.length + " " + currentStackLabel();
+    setStatus(summary + (result.warning ? " | " + result.warning : ""));
   } catch (error) {
     setStatus(errorMessage(error), "error");
   }
@@ -827,11 +850,7 @@ function setTab(tab) {
 function bindEvents() {
   $("reload").addEventListener("click", () => {
     if (state.view === "stacks") {
-      if (state.currentStack) {
-        enterStack(state.currentStack);
-      } else {
-        loadStacks();
-      }
+      loadStacks();
       return;
     }
     loadContainers();

@@ -1,5 +1,12 @@
 # 更新日志
 
+## 0.3.2
+
+- Show authorized Portainer-managed stacks (GET /api/stacks) even when no containers exist.
+- Group Compose and Docker Swarm containers and match Swarm services by service ID/name; support the legacy SwarmId association.
+- Refresh stack members with the stack list; show a warning if managed stack data is unavailable rather than hiding permission errors.
+- Keep all stack/resource requests read-only; no secret fields or raw service specifications returned.
+
 ## 0.3.1 (local username/password edition)
 
 - Added explicit password authentication via POST /api/auth and bearer JWT, with one refresh on HTTP 401.

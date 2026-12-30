@@ -63,4 +63,4 @@ jobs:
           gh release create "$tag" dist/*.dbxp \
             --target "$GITHUB_SHA" \
             --title "Portainer DBX $version" \
-            --notes "Windows x64 DBX plugin. Username/password JWT authentication, legacy Portainer API support, and API token authentication. Unsigned package; live server connection has not been verified."
+            --notes "Windows x64 DBX plugin. Username/password JWT authentication, legacy Portainer API support, and API token authentication. Managed stack inventory, Compose and Docker Swarm grouping. Unsigned package; live server connection has not been verified."

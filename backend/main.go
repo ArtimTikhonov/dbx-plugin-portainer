@@ -27,7 +27,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.3.1"
+	pluginVersion   = "0.3.2"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -389,10 +389,10 @@ func containerItems(containers []dockerContainer) []map[string]any {
 	return items
 }
 
-// noStackName labels containers that are not part of a Compose project.
+// noStackName labels containers without known stack membership.
 const noStackName = "(no stack)"
 
-// stackSummary aggregates the containers of one Compose project.
+// stackSummary aggregates the containers and services of one stack.
 type stackSummary struct {
 	name         string
 	containers   int
@@ -413,9 +413,7 @@ func (summary *stackSummary) health() string {
 	return ""
 }
 
-// handleStacks groups containers by their Compose project label. This covers
-// both Portainer-managed stacks and Compose projects deployed outside of
-// Portainer, and it matches what the Portainer stack view lists.
+// handleStacks combines managed stacks with Docker labels and Swarm services.
 func (p *plugin) handleStacks(values map[string]any) (any, *dbxpluginsdk.PluginError) {
 	target, pluginError := p.pickSession(values)
 	if pluginError != nil {
@@ -425,26 +423,32 @@ func (p *plugin) handleStacks(values map[string]any) (any, *dbxpluginsdk.PluginE
 	if endpointID == 0 {
 		return nil, dbxpluginsdk.NewError(-32602, "Missing endpointId")
 	}
-	containers, endpoint, pluginError := listContainers(target, endpointID, map[string]any{"all": true})
+	containers, _, inventory, pluginError := stackContainersForEndpoint(target, endpointID, values)
 	if pluginError != nil {
 		return nil, pluginError
 	}
-	containers = applyNamespaceFilter(containers, values, endpoint.Platform == "kubernetes")
 	groups := map[string]*stackSummary{}
+	ensureGroup := func(name string) *stackSummary {
+		if group, ok := groups[name]; ok {
+			return group
+		}
+		group := &stackSummary{
+			name: name, services: map[string]struct{}{}, healthCounts: map[string]int{},
+		}
+		groups[name] = group
+		return group
+	}
+	for name := range inventory.managed {
+		ensureGroup(name)
+	}
+	for name, services := range inventory.services {
+		group := ensureGroup(name)
+		for service := range services {
+			group.services[service] = struct{}{}
+		}
+	}
 	for _, container := range containers {
-		name := container.stackName()
-		if name == "" {
-			name = noStackName
-		}
-		group, ok := groups[name]
-		if !ok {
-			group = &stackSummary{
-				name:         name,
-				services:     map[string]struct{}{},
-				healthCounts: map[string]int{},
-			}
-			groups[name] = group
-		}
+		group := ensureGroup(stackContainerGroup(container))
 		group.containers++
 		if container.State == "running" {
 			group.running++
@@ -464,15 +468,21 @@ func (p *plugin) handleStacks(values map[string]any) (any, *dbxpluginsdk.PluginE
 	items := make([]map[string]any, 0, len(names))
 	for _, name := range names {
 		group := groups[name]
-		items = append(items, map[string]any{
-			"name":       group.name,
-			"containers": group.containers,
-			"running":    group.running,
-			"services":   len(group.services),
-			"health":     group.health(),
-		})
+		item := map[string]any{
+			"name": group.name, "containers": group.containers, "running": group.running,
+			"services": len(group.services), "health": group.health(),
+		}
+		if managed, ok := inventory.managed[name]; ok {
+			item["managed"] = true
+			item["id"] = managed.ID
+			item["typeLabel"] = stackTypeLabel(managed.Type)
+			item["statusLabel"] = stackStatusLabel(managed.Status)
+		} else if _, ok := inventory.services[name]; ok {
+			item["typeLabel"] = "swarm"
+		}
+		items = append(items, item)
 	}
-	return map[string]any{"items": items}, nil
+	return map[string]any{"items": items, "containerItems": containerItems(containers), "warning": inventory.warning}, nil
 }
 
 // handleNamespaces exposes the Kubernetes-native counterpart of handleStacks.
@@ -500,10 +510,11 @@ func (p *plugin) handleNamespaces(values map[string]any) (any, *dbxpluginsdk.Plu
 	if endpoint.Platform == "kubernetes" {
 		kind = "namespaces"
 	}
-	return map[string]any{"kind": kind, "items": payload["items"]}, nil
+	payload["kind"] = kind
+	return payload, nil
 }
 
-// handleStackContainers lists the containers of a single Compose project.
+// handleStackContainers lists the containers of a stack.
 func (p *plugin) handleStackContainers(values map[string]any) (any, *dbxpluginsdk.PluginError) {
 	target, pluginError := p.pickSession(values)
 	if pluginError != nil {
@@ -514,17 +525,13 @@ func (p *plugin) handleStackContainers(values map[string]any) (any, *dbxpluginsd
 	if endpointID == 0 || stack == "" {
 		return nil, dbxpluginsdk.NewError(-32602, "Missing endpointId or stack")
 	}
-	containers, _, pluginError := listContainers(target, endpointID, map[string]any{"all": true})
+	containers, _, _, pluginError := stackContainersForEndpoint(target, endpointID, values)
 	if pluginError != nil {
 		return nil, pluginError
 	}
 	filtered := make([]dockerContainer, 0, len(containers))
 	for _, container := range containers {
-		name := container.stackName()
-		if name == "" {
-			name = noStackName
-		}
-		if name == stack {
+		if stackContainerGroup(container) == stack {
 			filtered = append(filtered, container)
 		}
 	}
@@ -1075,13 +1082,19 @@ func (container dockerContainer) health() string {
 	return ""
 }
 
-// stackName returns the Compose project the container belongs to.
+// stackName returns a Swarm stack or Compose project label.
 func (container dockerContainer) stackName() string {
+	if stack := strings.TrimSpace(container.Labels[swarmStackLabel]); stack != "" {
+		return stack
+	}
 	return strings.TrimSpace(container.Labels["com.docker.compose.project"])
 }
 
-// serviceName returns the Compose service name inside the project.
+// serviceName returns the Swarm or Compose service name.
 func (container dockerContainer) serviceName() string {
+	if service := strings.TrimSpace(container.Labels[swarmServiceNameLabel]); service != "" {
+		return service
+	}
 	return strings.TrimSpace(container.Labels["com.docker.compose.service"])
 }
 

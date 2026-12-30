@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,7 +13,8 @@ import zipfile
 root = Path(__file__).resolve().parent
 backend = root / "backend"
 manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-assert manifest["version"] == "0.3.1"
+assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"])
+assert re.search(r'pluginVersion\s*=\s*"([^"]+)"', (backend / "main.go").read_text(encoding="utf-8")).group(1) == manifest["version"]
 
 def run(args, cwd=None, env=None):
     print(">", " ".join(map(str, args)), flush=True)
@@ -33,7 +35,7 @@ def main():
     env = dict(os.environ, GOPROXY="off", GOSUMDB="off", GOTOOLCHAIN="local", GOWORK="off")
     gofmt = shutil.which("gofmt")
     if gofmt:
-        run([gofmt, "-w", backend / "main.go", backend / "login.go", backend / "login_test.go", backend / "readonly_resources.go"])
+        run([gofmt, "-w", backend / "main.go", backend / "login.go", backend / "login_test.go", backend / "readonly_resources.go", backend / "stacks.go", backend / "stacks_test.go"])
     run([go, "test", "./..."], cwd=backend, env=env)
     run([go, "vet", "./..."], cwd=backend, env=env)
     node = shutil.which("node")
