@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.3.3
+
+- Route container inspect, logs and live stats to the correct Portainer Agent node using the server-provided NodeName.
+- Refresh stale node routing once on HTTP 404; do not retry permission failures across nodes.
+- Show node in Overview, display stopped-container stats limitations and report statistics errors in the panel.
+
 ## 0.3.2
 
 - Show authorized Portainer-managed stacks (GET /api/stacks) even when no containers exist.

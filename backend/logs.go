@@ -69,7 +69,7 @@ func (p *plugin) fetchContainerLogText(values map[string]any, maxBytes int) (any
 	if pluginError != nil {
 		return nil, pluginError
 	}
-	body, pluginError := target.get(path, query)
+	body, pluginError := target.containerGet(endpoint, containerID, path, query)
 	if pluginError != nil {
 		if toBool(values["previous"]) && strings.Contains(pluginError.Message, "HTTP 400") {
 			return previousLogsUnavailable(), nil

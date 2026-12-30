@@ -108,12 +108,16 @@ func (s *session) credential(rejected string) (string, *dbxpluginsdk.PluginError
 // getWithStatus exposes status only to support the legacy status route.
 // It does not log response bodies, since a remote error can echo secrets.
 func (s *session) getWithStatus(path string, query url.Values) ([]byte, int, *dbxpluginsdk.PluginError) {
+	return s.getWithNode(path, query, "")
+}
+
+func (s *session) getWithNode(path string, query url.Values, node string) ([]byte, int, *dbxpluginsdk.PluginError) {
 	token, pluginError := s.credential("")
 	if pluginError != nil {
 		return nil, 0, pluginError
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		body, status, requestErr := s.requestGet(path, query, token)
+		body, status, requestErr := s.requestGet(path, query, token, node)
 		if status != http.StatusUnauthorized || s.loginUsername == "" || attempt != 0 {
 			return body, status, requestErr
 		}
@@ -125,7 +129,7 @@ func (s *session) getWithStatus(path string, query url.Values) ([]byte, int, *db
 	return nil, 0, dbxpluginsdk.NewError(-32000, "Portainer authentication failed")
 }
 
-func (s *session) requestGet(path string, query url.Values, token string) ([]byte, int, *dbxpluginsdk.PluginError) {
+func (s *session) requestGet(path string, query url.Values, token, node string) ([]byte, int, *dbxpluginsdk.PluginError) {
 	endpoint := s.baseURL + path
 	if len(query) > 0 {
 		endpoint += "?" + query.Encode()
@@ -140,6 +144,9 @@ func (s *session) requestGet(path string, query url.Values, token string) ([]byt
 		req.Header.Set("X-API-Key", token)
 	}
 	req.Header.Set("Accept", "application/json")
+	if node != "" {
+		req.Header.Set(portainerAgentTargetHeader, node)
+	}
 	resp, err := s.client.Do(req)
 	if err != nil {
 		return nil, 0, dbxpluginsdk.NewError(-32000, "Portainer request failed (check connection and TLS)")

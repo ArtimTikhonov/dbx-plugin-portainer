@@ -27,7 +27,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.3.2"
+	pluginVersion   = "0.3.3"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -53,6 +53,8 @@ type session struct {
 	loginUsername string
 	loginPassword string
 	authMu        sync.Mutex
+	nodeMu        sync.RWMutex
+	containerNodes map[int]map[string]string
 }
 
 // plugin is the sidecar request handler.
@@ -253,7 +255,7 @@ func (p *plugin) handleInspect(values map[string]any) (any, *dbxpluginsdk.Plugin
 	if pluginError != nil {
 		return nil, pluginError
 	}
-	body, pluginError := target.get(path, nil)
+	body, pluginError := target.containerGet(endpoint, containerID, path, nil)
 	if pluginError != nil {
 		return nil, pluginError
 	}
@@ -378,6 +380,7 @@ func containerItems(containers []dockerContainer) []map[string]any {
 			"health":  container.health(),
 			"stack":   container.stackName(),
 			"service": container.serviceName(),
+			"node": container.NodeName,
 			"ports":   container.portList(),
 		}
 		if rule, matched := matchEngine(container.Image, container.Names); matched {
@@ -567,7 +570,7 @@ func (p *plugin) handleStats(values map[string]any) (any, *dbxpluginsdk.PluginEr
 	if pluginError != nil {
 		return nil, pluginError
 	}
-	body, pluginError := target.get(path, query)
+	body, pluginError := target.containerGet(endpoint, containerID, path, query)
 	if pluginError != nil {
 		return nil, pluginError
 	}
@@ -1057,6 +1060,7 @@ type dockerPort struct {
 }
 
 type dockerContainer struct {
+	NodeName string            `json:"NodeName"`
 	ID     string            `json:"Id"`
 	Names  []string          `json:"Names"`
 	Image  string            `json:"Image"`
@@ -1167,6 +1171,7 @@ func listContainers(target *session, endpointID int, values map[string]any) ([]d
 	if decodeError != nil {
 		return nil, endpointInfo{}, decodeError
 	}
+	target.rememberContainerNodes(endpointID, containers, toBool(values["all"]))
 	return containers, endpoint, nil
 }
 

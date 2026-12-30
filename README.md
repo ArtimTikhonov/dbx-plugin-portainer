@@ -267,3 +267,7 @@ This project is a modified version of [summery-yk/dbx-plugin-portainer](https://
 ### Stack inventory (0.3.2)
 
 The Stacks view combines authorized Portainer-managed stacks with Compose labels and Docker Swarm services, including legacy SwarmId association. Managed stacks without containers remain visible. When the stack API is unavailable, the view uses container and service labels and displays a warning. All queries are read-only.
+
+### Container routing (0.3.3)
+
+Container inspect, logs and stats use the Portainer Agent target header with the server-provided NodeName. On HTTP 404 the authenticated inventory is refreshed once; access errors are not retried across nodes.

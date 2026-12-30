@@ -501,15 +501,9 @@ async function selectContainer(containerId) {
     state.detail = detail;
     renderOverview(container, detail);
     renderInspect(detail);
-    setStatus(text.ready);
+    if (state.tab !== "stats" && state.tab !== "logs") setStatus(text.ready);
   } catch (error) {
-    setStatus(errorMessage(error), "error");
-  }
-  if (state.tab === "stats") {
-    loadStats();
-  }
-  if (state.tab === "logs") {
-    loadLogs();
+    if (state.selectedId === containerId && state.tab !== "stats" && state.tab !== "logs") setStatus(errorMessage(error), "error");
   }
 }
 
@@ -519,6 +513,7 @@ function renderOverview(container, detail) {
   appendRow(panel, "Name", container.name);
   appendRow(panel, "Image", container.image);
   appendRow(panel, "State", container.status || container.state);
+  appendRow(panel, "Node", container.node);
   appendRow(panel, text.restartPolicy, detail && detail.restartPolicy);
   appendRow(panel, text.started, detail && detail.startedAt);
   appendRow(panel, text.finished, detail && detail.finishedAt);
@@ -597,15 +592,26 @@ function renderConnect(container) {
 }
 
 async function loadStats() {
-  if (!state.selectedId) {
+  if (!state.selectedId) return;
+  const endpointId = state.endpointId;
+  const containerId = state.selectedId;
+  const container = state.containers.find((item) => item.id === containerId);
+  const panel = $("panel-stats");
+  panel.textContent = "";
+  if (container && container.state && container.state !== "running") {
+    panel.textContent = "Live statistics are available only for running containers.";
     return;
   }
+  panel.textContent = text.loading;
   setStatus(text.loading);
   try {
-    const values = await invoke("portainer/stats", { endpointId: state.endpointId, containerId: state.selectedId });
+    const values = await invoke("portainer/stats", { endpointId, containerId });
+    if (state.selectedId !== containerId || state.endpointId !== endpointId || state.tab !== "stats") return;
     renderStats(values);
     setStatus(text.ready);
   } catch (error) {
+    if (state.selectedId !== containerId || state.endpointId !== endpointId || state.tab !== "stats") return;
+    panel.textContent = errorMessage(error);
     setStatus(errorMessage(error), "error");
   }
 }
