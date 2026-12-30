@@ -28,7 +28,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.5.1"
+	pluginVersion   = "0.5.2"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -56,6 +56,7 @@ type session struct {
 	authMu        sync.Mutex
 	nodeMu        sync.RWMutex
 	containerNodes map[int]map[string]string
+	containerTaskIDs map[int]map[string]string
 	allowStackUpdate bool
 	allowUnverifiedStackTLS bool
 	tlsVerified bool
@@ -274,6 +275,7 @@ func (p *plugin) handleInspect(values map[string]any) (any, *dbxpluginsdk.Plugin
 		"networks": inspectNetworks(detail),
 		"canContainerActions": target.containerActionPermission() == nil,
 		"tlsVerified": target.tlsVerified,
+		"node": target.containerNode(endpointID, containerID),
 	}
 	if config, ok := detail["Config"].(map[string]any); ok {
 		result["image"] = toStr(config["Image"])

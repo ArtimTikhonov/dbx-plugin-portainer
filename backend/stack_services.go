@@ -84,12 +84,16 @@ func (p *plugin) handleStackServices(values map[string]any) (any, *dbxpluginsdk.
 			nodes[node.ID] = node.Description.Hostname
 		}
 	}
+	routes := []dockerContainer{}
 	for _, task := range tasks {
 		item, ok := byID[task.ServiceID]
 		if !ok || task.ID == "" {
 			continue
 		}
 		node := nodes[task.NodeID]
+		if validAgentNode(strings.TrimSpace(node)) && task.Status.ContainerStatus.ContainerID != "" {
+			routes = append(routes, dockerContainer{ID:task.Status.ContainerStatus.ContainerID, NodeName:node, Labels:map[string]string{"com.docker.swarm.task.id":task.ID}})
+		}
 		if node == "" {
 			node = task.NodeID
 		}
@@ -99,6 +103,7 @@ func (p *plugin) handleStackServices(values map[string]any) (any, *dbxpluginsdk.
 			"containerId": task.Status.ContainerStatus.ContainerID,
 		})
 	}
+	target.rememberSwarmRoutes(endpointID, routes)
 	items := make([]map[string]any, 0, len(byID))
 	for _, item := range byID {
 		tasks := item["tasks"].([]map[string]any)

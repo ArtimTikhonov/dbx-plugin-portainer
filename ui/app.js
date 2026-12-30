@@ -493,7 +493,14 @@ async function loadEndpoints() {
 
 /* ------------------------------------------------------------------- details */
 
+let inspectRequest = 0;
+
 async function selectContainer(containerId) {
+  const request = ++inspectRequest;
+  const endpointId = state.endpointId;
+  const connectionId = state.connectionId;
+  const selected = () => request === inspectRequest && state.endpointId === endpointId &&
+    state.connectionId === connectionId && state.selectedId === containerId;
   state.selectedId = containerId;
   state.detail = null;
   state.logs = [];
@@ -507,8 +514,8 @@ async function selectContainer(containerId) {
   renderConnect(container);
   setTab(state.tab === "stack-editor" ? "overview" : state.tab);
   try {
-    const detail = await invoke("portainer/inspect", { endpointId: state.endpointId, containerId: containerId });
-    if (state.selectedId !== containerId) {
+    const detail = await invoke("portainer/inspect", { endpointId, containerId });
+    if (!selected()) {
       return;
     }
     state.detail = detail;
@@ -516,18 +523,24 @@ async function selectContainer(containerId) {
     renderInspect(detail);
     if (state.tab !== "stats" && state.tab !== "logs") setStatus(text.ready);
   } catch (error) {
-    if (state.selectedId === containerId && state.tab !== "stats" && state.tab !== "logs") setStatus(errorMessage(error), "error");
+    if (!selected()) return;
+    const message = errorMessage(error);
+    renderOverview(container, null, message);
+    renderInspect(null);
+    if (state.tab !== "stats" && state.tab !== "logs") setStatus(message, "error");
   }
 }
 
-function renderOverview(container, detail) {
+function renderOverview(container, detail, inspectError = "") {
   const panel = $("panel-overview");
   panel.textContent = "";
-  renderContainerActions(panel, container, detail);
+  renderContainerActions(panel, container, detail, inspectError);
   appendRow(panel, "Name", container.name);
   appendRow(panel, "Image", container.image);
   appendRow(panel, "State", detail?.state || container.status || container.state);
-  appendRow(panel, "Node", container.node);
+  const task = stackView.services.flatMap(service => service.tasks || []).find(task =>
+    task.containerId === container.id || (container.taskId && task.id === container.taskId));
+  appendRow(panel, "Node", detail?.node || container.node || task?.node);
   appendRow(panel, text.restartPolicy, detail && detail.restartPolicy);
   appendRow(panel, text.started, detail && detail.startedAt);
   appendRow(panel, text.finished, detail && detail.finishedAt);

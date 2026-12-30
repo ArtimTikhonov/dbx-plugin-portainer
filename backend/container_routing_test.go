@@ -147,3 +147,46 @@ func TestAgentNodeHeaderSurvivesJWTRefresh(t *testing.T) {
 		t.Fatalf("expected exactly one refresh; logins=%d requests=%d",logins,requests)
 	}
 }
+
+func TestLegacyMissingNodeNameUsesExactSwarmTask(t *testing.T) {
+	id := strings.Repeat("a",64)
+	writes := 0
+	inspectCalls := 0
+	mismatch := false
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) {
+		base := "/api/endpoints/11/docker"
+		switch r.URL.Path {
+		case "/api/endpoints/11":
+			fmt.Fprint(w,`{"Id":11,"Type":2}`)
+		case base+"/containers/json":
+			fmt.Fprintf(w,`[{"Id":%q,"Labels":{"com.docker.swarm.task.id":"task123"}}]`,id)
+		case base+"/tasks/task123":
+			taskContainerID := id
+			if mismatch { taskContainerID = strings.Repeat("b",64) }
+			fmt.Fprintf(w,`{"ID":"task123","NodeID":"node1","Status":{"ContainerStatus":{"ContainerID":%q}}}`,taskContainerID)
+		case base+"/nodes/node1":
+			fmt.Fprint(w,`{"ID":"node1","Description":{"Hostname":"worker-host"}}`)
+		case base+"/containers/"+id+"/json":
+			inspectCalls++
+			if r.Header.Get(portainerAgentTargetHeader)!="worker-host" { t.Error("missing verified node hostname"); http.NotFound(w,r);return }
+			fmt.Fprintf(w,`{"Id":%q,"Name":"/demo","State":{"Status":"running","StartedAt":"start"}}`,id)
+		case base+"/containers/"+id+"/restart":
+			writes++
+			if r.Method!="POST" || r.Header.Get(portainerAgentTargetHeader)!="worker-host" { t.Error("incorrect write target") }
+			w.WriteHeader(204)
+		default:
+			t.Errorf("unexpected path %s",r.URL.Path);http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	target:= &session{baseURL:server.URL, client:server.Client(),token:"test",tlsVerified:true,allowContainerActions:true}
+	p:= &plugin{sessions:map[string]*session{"conn":target}}
+	v:=map[string]any{"connectionId":"conn","endpointId":11,"containerId":id,"action":"restart","confirmed":true,"expectedStartedAt":"start","expectedState":"running","confirmName":"demo","node":"foreign"}
+	result,err:=p.handleInspect(v)
+	if err!=nil { t.Fatal(err.Message) }
+	if result.(map[string]any)["node"]!="worker-host" { t.Fatal("resolved node missing from inspect") }
+	if _,err:=p.handleContainerAction(v);err!=nil { t.Fatal(err.Message) }
+	mismatch=true
+	if _,err:=p.handleContainerAction(v);err==nil { t.Fatal("stale task identity allowed") }
+	if writes!=1 || inspectCalls!=2 { t.Fatalf("writes=%d inspections=%d",writes,inspectCalls) }
+}

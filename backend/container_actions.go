@@ -84,11 +84,17 @@ func (p *plugin) handleContainerAction(values map[string]any) (any, *dbxpluginsd
 	if err := read(path+"/json", url.Values{"all":{"1"}}, "", &inventory); err != nil { return nil, err }
 	found := false
 	node := ""
+	var selected dockerContainer
 	for _, c := range inventory {
 		if c.ID != id { continue }
 		if found { return nil, dbxpluginsdk.NewError(-32000, "Ambiguous container identity; reload the environment") }
 		found = true
+		selected = c
 		node = strings.TrimSpace(c.NodeName)
+	}
+	if found && node == "" && (s.taskIDForContainer(endpointID, selected) != "" || endpoint.Type == endpointTypeAgentDocker || endpoint.Type == endpointTypeEdgeDocker) {
+		node, err = s.resolveSwarmTaskNode(ctx, endpoint, selected)
+		if err != nil { return nil, err }
 	}
 	if !found || len(node)>255 || strings.ContainsAny(node,"\r\n\x00") ||
 		(node=="" && (endpoint.Type==endpointTypeAgentDocker || endpoint.Type==endpointTypeEdgeDocker)) {

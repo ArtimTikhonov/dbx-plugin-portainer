@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.5.2
+
+- Resolve legacy Swarm container routes using authorized task and node hostnames when container inventory omits NodeName.
+- Revalidate exact task/container identity before using this fallback for lifecycle actions. No write retries or client-supplied node targets.
+- Show Inspect errors and a retry button instead of leaving container actions indefinitely loading.
+
 ## 0.5.1
 
 - Fix expanded Swarm service cards being compressed and their task history clipped instead of scrolling.

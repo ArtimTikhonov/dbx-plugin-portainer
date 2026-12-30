@@ -14,7 +14,7 @@ function allowedContainerAction(action, status) {
   return false;
 }
 
-function renderContainerActions(panel, container, detail) {
+function renderContainerActions(panel, container, detail, inspectError = "") {
   if (state.kubernetes || !/^[a-f0-9]{64}$/.test(container.id)) return;
   const section = document.createElement("section");
   section.className = "container-actions";
@@ -28,7 +28,10 @@ function renderContainerActions(panel, container, detail) {
   confirm.className = "container-action-confirm hidden";
   const status = detail?.state || "";
   const enabled = detail?.id === container.id && detail?.canContainerActions === true && !containerActionBusy;
-  if (!detail) message.textContent = "Loading current container state…";
+  if (inspectError) {
+    message.textContent = "Could not load container state: " + inspectError;
+    message.classList.add("stack-tls-warning");
+  } else if (!detail) message.textContent = "Loading current container state…";
   else if (!detail.canContainerActions) message.textContent = "Actions disabled. Enable Allow container actions in connection settings; HTTPS is required.";
   else if (detail.tlsVerified === false) message.textContent = "Warning: TLS verification is disabled. Test environments only.";
   if (detail?.tlsVerified === false) message.classList.add("stack-tls-warning");
@@ -121,5 +124,13 @@ function renderContainerActions(panel, container, detail) {
   }
   setDisabled(false);
   section.append(heading,bar,message,confirm);
+  if (inspectError) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Retry Inspect";
+    retry.style.marginTop = "8px";
+    retry.addEventListener("click", () => { if (current()) selectContainer(scope.id); });
+    section.appendChild(retry);
+  }
   panel.appendChild(section);
 }

@@ -30,6 +30,7 @@ func TestStackServicesHistory(t *testing.T) {
 	if err!=nil { t.Fatal(err.Message) }
 	items:=res.(map[string]any)["items"].([]map[string]any)
 	if len(items)!=2 || items[0]["name"]!="demo_idle" || items[1]["name"]!="demo_web" { t.Fatalf("incorrect services: %#v",items) }
+	if p.sessions["conn"].containerNode(11,"c1")!="worker" || p.sessions["conn"].containerNode(12,"c1")!="" { t.Fatal("incorrect scoped route cache") }
 	tasks:=items[1]["tasks"].([]map[string]any)
 	if len(tasks)!=2 || tasks[0]["id"]!="new" || tasks[1]["state"]!="complete" || tasks[0]["node"]!="worker" || tasks[0]["containerId"]!="c1" { t.Fatalf("bad task history: %#v",tasks) }
 }

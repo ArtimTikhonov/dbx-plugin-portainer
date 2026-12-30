@@ -23,6 +23,7 @@ const {chromium} = require("playwright");
         id:task.containerId,taskId:task.id,service:service.name,stack:"demo",name:task.id,
         state:task.state,image:"test:latest",node:"test-worker"
       })));
+      let inspections = 0;
       window.dbxPlugin = {
         ready:Promise.resolve(),locale:"en",context:{connectionId:"fixture"},
         request:async()=>({}),
@@ -32,6 +33,7 @@ const {chromium} = require("playwright");
           if(method==="portainer/stacks") return {items:[{id:1,name:"demo",typeLabel:"swarm",managed:true,services:8,containers:40,running:8}],containerItems:containers};
           if(method==="portainer/stackServices") return {items:services};
           if(method==="portainer/inspect") {
+            if (++inspections === 1) throw new Error("Mock inspect failure");
             const c=containers.find(item=>item.id===params.containerId);
             return {id:c.id,name:c.name,state:c.state,canContainerActions:false};
           }
@@ -78,6 +80,10 @@ const {chromium} = require("playwright");
     assert.equal(await page.locator(".service-group details[open]").count(),8);
     const after=await page.locator("#items").evaluate(el=>el.scrollTop);
     assert(Math.abs(before-after)<3,"selecting a task changed scroll position");
+    await page.locator(".container-action-message").filter({hasText:"Could not load container state: Mock inspect failure"}).waitFor({state:"visible"});
+    await page.getByRole("button",{name:"Retry Inspect"}).click();
+    await page.waitForFunction(()=>document.querySelector(".container-action-message")?.textContent.includes("Actions disabled"));
+    assert.equal(await page.getByRole("button",{name:"Retry Inspect"}).count(),0);
     // Scroll to the bottom and verify the final task is reachable, even after narrowing the window.
     await page.setViewportSize({width:780,height:390});
     await page.locator("#items").evaluate(el=>el.scrollTop=el.scrollHeight);
