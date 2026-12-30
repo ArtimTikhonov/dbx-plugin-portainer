@@ -28,7 +28,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.4.0"
+	pluginVersion   = "0.4.1"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -57,6 +57,7 @@ type session struct {
 	nodeMu        sync.RWMutex
 	containerNodes map[int]map[string]string
 	allowStackUpdate bool
+	allowUnverifiedStackTLS bool
 	tlsVerified bool
 	stackWriteMu sync.Mutex
 }
@@ -962,6 +963,7 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 	}
 
 	allowStackUpdate := false
+	allowUnverifiedStackTLS := false
 	if structured {
 		connection, _ := values["connection"].(map[string]any)
 		config, _ := connection["external_config"].(map[string]any)
@@ -970,6 +972,11 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 			return nil, err
 		}
 		allowStackUpdate = present && enabled
+		allowUnverified, present, err := lifecycleOptionalBool(config, "allow_unverified_stack_tls")
+		if err != nil {
+			return nil, err
+		}
+		allowUnverifiedStackTLS = present && allowUnverified
 	}
 	transport := &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
@@ -980,6 +987,7 @@ func buildSession(values map[string]any) (*session, *dbxpluginsdk.PluginError) {
 	return &session{
 		baseURL: protocol + "://" + net.JoinHostPort(host, strconv.Itoa(port)),
 		allowStackUpdate: allowStackUpdate, tlsVerified: verifyTLS,
+		allowUnverifiedStackTLS: allowUnverifiedStackTLS,
 		token:   token,
 		client: &http.Client{
 			Timeout: requestTimeout, Transport: transport,

@@ -1,5 +1,10 @@
 # 更新日志
 
+## 0.4.1
+
+- Allow Stack Editor to work with an unverified HTTPS certificate only after explicit, per-connection opt-in (disabled by default). Plain HTTP is still rejected.
+- Keep separate redeploy opt-in, scope and revision checks, and display a persistent TLS warning in the editor. This mode is for isolated testing, not production.
+
 ## 0.4.0
 
 - Expand Docker Swarm stacks by service and show running and historical tasks, slot, node and update time; fall back to grouped containers when history is unavailable.

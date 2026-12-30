@@ -20,6 +20,7 @@ function resetStackUI() {
   stackDraft = null;
   editorBusy = false;
   $("stack-message").textContent = "";
+  $("stack-tls-warning").classList.add("hidden");
   $("stack-yaml").value = "";
   $("stack-highlight").textContent = "";
   $("stack-diff").textContent = "";
@@ -212,6 +213,7 @@ async function openStackEditor(force = false) {
   const request = ++editorRequest;
   stackDraft = null;
   $("stack-editor-controls").classList.add("hidden");
+  $("stack-tls-warning").classList.add("hidden");
   $("stack-message").textContent = "Loading stack YAML…";
   $("stack-yaml").value = "";
   $("stack-highlight").textContent = "";
@@ -221,6 +223,7 @@ async function openStackEditor(force = false) {
     if (request !== editorRequest || state.endpointId !== endpointId || currentManagedStack()?.id !== managed.id) return;
     stackDraft = { id: managed.id, endpointId, name: result.name, original: result.yaml, revision: result.revision, canUpdate: result.canUpdate, validated: null };
     $("stack-editor-title").textContent = result.name;
+    $("stack-tls-warning").classList.toggle("hidden", result.tlsVerified !== false);
     $("stack-yaml").value = result.yaml;
     $("stack-yaml").readOnly = !result.canUpdate;
     $("stack-confirm-name").value = "";

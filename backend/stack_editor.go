@@ -52,8 +52,11 @@ func (s *session) readEditableStack(endpointID, stackID int) (editableStack, str
 		return stack, "", dbxpluginsdk.NewError(-32602, "Missing endpointId or stackId")
 	}
 	parsed, err := url.Parse(s.baseURL)
-	if err != nil || parsed.Scheme != "https" || !s.tlsVerified {
-		return stack, "", dbxpluginsdk.NewError(-32000, "Stack YAML may contain secrets. HTTPS with verified TLS is required; configure the trusted server certificate or corporate CA.")
+	if err != nil || parsed.Scheme != "https" {
+		return stack, "", dbxpluginsdk.NewError(-32000, "Stack YAML may contain secrets. HTTPS is required.")
+	}
+	if !s.tlsVerified && !s.allowUnverifiedStackTLS {
+		return stack, "", dbxpluginsdk.NewError(-32000, "Stack YAML requires verified TLS by default. For an isolated test server, explicitly enable Allow unverified TLS for Stack Editor in connection settings and reconnect.")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
@@ -98,7 +101,7 @@ func (p *plugin) handleStackFile(values map[string]any) (any, *dbxpluginsdk.Plug
 		return nil, err
 	}
 	return map[string]any{"stackId": stack.ID, "name": stack.Name, "yaml": yaml, "revision": stackRevision(yaml),
-		"canUpdate": target.allowStackUpdate && canUpdateStack(stack)}, nil
+		"tlsVerified": target.tlsVerified, "canUpdate": target.allowStackUpdate && canUpdateStack(stack)}, nil
 }
 
 // handleStackUpdate is intentionally not registered as an MCP tool. The

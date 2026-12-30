@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.summery-yk.portainer",
   "name": "Portainer",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "summery-yk",
   "description": "Browse Portainer environments, grouped Docker Swarm tasks, logs, and explicitly enabled managed stack updates. MCP tools remain read-only.",
   "icon": "assets/plugin.svg",
@@ -145,12 +145,20 @@
           "default": true
         },
         {
+          "key": "allow_unverified_stack_tls",
+          "label": "Allow unverified TLS for Stack Editor",
+          "type": "boolean",
+          "binding": "config",
+          "default": false,
+          "description": "Risky: only for isolated test servers when Verify TLS certificate is off. Server identity is not verified; credentials and YAML may be intercepted or modified."
+        },
+        {
           "key": "allow_stack_update",
           "label": "Allow stack update / redeploy",
           "type": "boolean",
           "binding": "config",
           "default": false,
-          "description": "Opt in to manual YAML updates. Requires verified HTTPS and Portainer permissions. Updates can interrupt running services."
+          "description": "Opt in to manual YAML updates. Requires HTTPS and Portainer permissions. Updates can interrupt running services."
         }
       ]
     },
