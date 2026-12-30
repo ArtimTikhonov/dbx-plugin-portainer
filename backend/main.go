@@ -6,6 +6,7 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/binary"
@@ -27,7 +28,7 @@ import (
 
 const (
 	pluginID        = "io.github.summery-yk.portainer"
-	pluginVersion   = "0.3.3"
+	pluginVersion   = "0.3.4"
 	requestTimeout  = 25 * time.Second
 	maxResponseBody = 8 << 20
 	maxLogBytes     = 512 << 10
@@ -123,26 +124,12 @@ func (p *plugin) handleTest(values map[string]any) (any, *dbxpluginsdk.PluginErr
 	if pluginError != nil {
 		return failure(pluginError.Message), nil
 	}
-	body, pluginError := target.get("/api/system/status", nil)
+	defer target.client.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(context.Background(), connectionCheckTimeout)
+	defer cancel()
+	message, pluginError := target.verifyConnection(ctx)
 	if pluginError != nil {
 		return failure(pluginError.Message), nil
-	}
-	var status struct {
-		Version string `json:"Version"`
-	}
-	_ = json.Unmarshal(body, &status)
-
-	message := "Connected to Portainer"
-	if status.Version != "" {
-		message = "Connected to Portainer " + status.Version
-	}
-	endpointsBody, pluginError := target.get("/api/endpoints", nil)
-	if pluginError != nil {
-		return failure(pluginError.Message), nil
-	}
-	var endpoints []map[string]any
-	if err := json.Unmarshal(endpointsBody, &endpoints); err == nil {
-		message += fmt.Sprintf(", %d environments available", len(endpoints))
 	}
 	return map[string]any{"success": true, "message": message}, nil
 }
@@ -156,10 +143,10 @@ func (p *plugin) handleConnect(values map[string]any) (any, *dbxpluginsdk.Plugin
 	if pluginError != nil {
 		return failure(pluginError.Message), nil
 	}
-	if _, pluginError := target.get("/api/system/status", nil); pluginError != nil {
-		return failure(pluginError.Message), nil
-	}
-	if _, pluginError := target.get("/api/endpoints", nil); pluginError != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), connectionCheckTimeout)
+	defer cancel()
+	if _, pluginError := target.verifyConnection(ctx); pluginError != nil {
+		target.client.CloseIdleConnections()
 		return failure(pluginError.Message), nil
 	}
 	p.mutex.Lock()

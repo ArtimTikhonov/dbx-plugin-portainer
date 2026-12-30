@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -54,7 +55,7 @@ func readLoginInput(values map[string]any, structured bool) (mode, username, pas
 
 // credential serializes authentication and refresh. A failed GET can request
 // a new JWT once, without repeating the login if another request refreshed it.
-func (s *session) credential(rejected string) (string, *dbxpluginsdk.PluginError) {
+func (s *session) credential(ctx context.Context, rejected string) (string, *dbxpluginsdk.PluginError) {
 	s.authMu.Lock()
 	defer s.authMu.Unlock()
 	if s.loginUsername == "" {
@@ -81,7 +82,7 @@ func (s *session) credential(rejected string) (string, *dbxpluginsdk.PluginError
 	if err != nil {
 		return "", dbxpluginsdk.NewError(-32000, "Could not encode Portainer authentication request")
 	}
-	req, err := http.NewRequest(http.MethodPost, s.baseURL+"/api/auth", bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.baseURL+"/api/auth", bytes.NewReader(payload))
 	if err != nil {
 		return "", dbxpluginsdk.NewError(-32000, "Could not create Portainer authentication request")
 	}
@@ -89,7 +90,7 @@ func (s *session) credential(rejected string) (string, *dbxpluginsdk.PluginError
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return "", dbxpluginsdk.NewError(-32000, "Portainer authentication request failed (check connectivity and TLS)")
+		return "", safeTransportError(ctx, err, "Portainer authentication")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -99,6 +100,9 @@ func (s *session) credential(rejected string) (string, *dbxpluginsdk.PluginError
 		JWT string `json:"jwt"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&reply); err != nil || !looksLikeJWT(reply.JWT) {
+		if ctx.Err() != nil {
+			return "", safeTransportError(ctx, ctx.Err(), "Portainer authentication response")
+		}
 		return "", dbxpluginsdk.NewError(-32000, "Portainer login did not return a valid JWT")
 	}
 	s.token = reply.JWT
@@ -112,16 +116,20 @@ func (s *session) getWithStatus(path string, query url.Values) ([]byte, int, *db
 }
 
 func (s *session) getWithNode(path string, query url.Values, node string) ([]byte, int, *dbxpluginsdk.PluginError) {
-	token, pluginError := s.credential("")
+	return s.getWithNodeContext(context.Background(), path, query, node)
+}
+
+func (s *session) getWithNodeContext(ctx context.Context, path string, query url.Values, node string) ([]byte, int, *dbxpluginsdk.PluginError) {
+	token, pluginError := s.credential(ctx, "")
 	if pluginError != nil {
 		return nil, 0, pluginError
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		body, status, requestErr := s.requestGet(path, query, token, node)
+		body, status, requestErr := s.requestGet(ctx, path, query, token, node)
 		if status != http.StatusUnauthorized || s.loginUsername == "" || attempt != 0 {
 			return body, status, requestErr
 		}
-		token, pluginError = s.credential(token)
+		token, pluginError = s.credential(ctx, token)
 		if pluginError != nil {
 			return nil, status, pluginError
 		}
@@ -129,12 +137,12 @@ func (s *session) getWithNode(path string, query url.Values, node string) ([]byt
 	return nil, 0, dbxpluginsdk.NewError(-32000, "Portainer authentication failed")
 }
 
-func (s *session) requestGet(path string, query url.Values, token, node string) ([]byte, int, *dbxpluginsdk.PluginError) {
+func (s *session) requestGet(ctx context.Context, path string, query url.Values, token, node string) ([]byte, int, *dbxpluginsdk.PluginError) {
 	endpoint := s.baseURL + path
 	if len(query) > 0 {
 		endpoint += "?" + query.Encode()
 	}
-	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, 0, dbxpluginsdk.NewError(-32000, "Failed to build Portainer request")
 	}
@@ -149,7 +157,7 @@ func (s *session) requestGet(path string, query url.Values, token, node string) 
 	}
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return nil, 0, dbxpluginsdk.NewError(-32000, "Portainer request failed (check connection and TLS)")
+		return nil, 0, safeTransportError(ctx, err, "Portainer API request")
 	}
 	defer resp.Body.Close()
 	status := resp.StatusCode
@@ -158,7 +166,7 @@ func (s *session) requestGet(path string, query url.Values, token, node string) 
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBody))
 	if err != nil {
-		return nil, status, dbxpluginsdk.NewError(-32000, "Failed to read Portainer response")
+		return nil, status, safeTransportError(ctx, err, "Portainer API response")
 	}
 	return body, status, nil
 }

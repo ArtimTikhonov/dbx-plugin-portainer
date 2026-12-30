@@ -271,3 +271,7 @@ The Stacks view combines authorized Portainer-managed stacks with Compose labels
 ### Container routing (0.3.3)
 
 Container inspect, logs and stats use the Portainer Agent target header with the server-provided NodeName. On HTTP 404 the authenticated inventory is refreshed once; access errors are not retried across nodes.
+
+### Connection handshake (0.3.4)
+
+The connection test and connect handshake verify authenticated access via a paginated endpoint request, with an eight-second total deadline. The status/version probe remains available through the system information tools.

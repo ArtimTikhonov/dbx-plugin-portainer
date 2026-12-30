@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.3.4
+
+- Validate connections with an authenticated, paginated endpoint query instead of probing both version routes.
+- Bound the full connection test and connection handshake to 8 seconds, before DBX's 10-second RPC timeout.
+- Return safe, specific timeout, DNS and certificate diagnostics without exposing credentials.
+
 ## 0.3.3
 
 - Route container inspect, logs and live stats to the correct Portainer Agent node using the server-provided NodeName.
