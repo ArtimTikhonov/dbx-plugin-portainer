@@ -31,3 +31,36 @@ jobs:
           name: portainer-windows-x64
           path: dist/*.dbxp
           if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: portainer-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: portainer-windows-x64
+          path: dist
+      - name: Publish versioned Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' manifest.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; leaving its assets unchanged."
+            exit 0
+          fi
+          gh release create "$tag" dist/*.dbxp \
+            --target "$GITHUB_SHA" \
+            --title "Portainer DBX $version" \
+            --notes "Windows x64 DBX plugin. Username/password JWT authentication, legacy Portainer API support, and API token authentication. Unsigned package; live server connection has not been verified."
